@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ข้อมูล 4 ตาราง - IoT Smart Farm & Virtual ESP32</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+            green: '#2d5c3f',
+            greenLight: '#5a9b68',
+            navy: '#1e2336'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- 1. ส่วนหัวเว็บ (Top Bar + Main Navbar)                                 -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white shadow-sm">
+<!-- แถบด้านบนสุดสีเขียว -->
+    <div class="bg-brand-green text-white text-xs py-1.5 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 font-medium">
+        <div class="flex items-center gap-2">
+          <span id="connDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+          <span id="connStatus">กำลังเชื่อมต่อ Supabase...</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <svg class="w-3.5 h-4 text-green-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span class="hidden sm:inline">Database &amp; BaaS Practice Lab • 4 Relational Tables</span>
+          <span class="sm:hidden">BaaS Lab • 4 Tables</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- แถบเมนูหลักพื้นขาว -->
+    <div class="border-b border-slate-100">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        
+        <!-- ฝั่งซ้าย: โลโก้ + ชื่อระบบ -->
+        <a href="#" class="flex items-center gap-3.5 flex-shrink-0">
+          <div class="inline-flex items-center justify-center text-3xl sm:text-5xl leading-none select-none">
+            🌱
+          </div>
+          <div>
+            <div class="text-lg sm:text-2xl font-bold tracking-tight leading-none text-slate-800">
+              IoT Smart Farm &amp;<span class="text-brand-green"> Virtual ESP32</span>
+            </div>
+            <div class="text-[11px] sm:text-[13px] font-medium tracking-[0.06em] text-slate-500 mt-1">
+              ระบบจำลองบอร์ด ESP32 ทดสอบส่ง-รับค่าฐานข้อมูล 4 ตาราง
+            </div>
+          </div>
+        </a>
+
+        <!-- ฝั่งขวา: เมนูนำทาง (Desktop) + ปุ่ม SQL + ปุ่ม Admin -->
+        <div class="hidden md:flex items-center gap-2 lg:gap-3">
+          <nav class="flex items-center gap-1 text-sm font-medium text-slate-600">
+            <a href="IoT Smart-Farm.html"
+               class="px-3.5 py-2 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition">
+              หน้าแรก
+            </a>
+            <a href="#step1" class="px-3.5 py-2 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition">
+              โรงเรือน/อุปกรณ์
+            </a>
+            <a href="#step2" class="px-3.5 py-2 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition">
+              จำลอง ESP32
+            </a>
+            <a href="#step4" class="px-3.5 py-2 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition">
+              ตาราง Logs
+            </a>
+            <a href="tables.html"
+                class="px-3 py-2 rounded-xl bg-brand-greenLight text-white font-semibold transition">
+                SQL 4 ตาราง
+            </a>
+          </nav>
+
+          <!-- ปุ่ม Admin -->
+          <button type="button" onclick="openAdminModal()" class="px-4 py-2 rounded-xl bg-brand-navy hover:bg-slate-800 text-white text-sm font-medium shadow-sm transition inline-flex items-center gap-2">
+            <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span>Admin</span>
+          </button>
+        </div>
+
+        <!-- ปุ่มเปิดเมนูบนมือถือ (Hamburger Button) -->
+        <button type="button" onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- เมนูสำหรับหน้าจอมือถือ (Mobile Menu) -->
+    <div id="mobileMenu" class="hidden md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-4 space-y-1">
+      <a href="#" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg bg-brand-green/10 text-brand-green font-semibold text-sm">หน้าแรก</a>
+      <a href="#step1" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 text-sm">1. จัดการโรงเรือนและอุปกรณ์</a>
+      <a href="#step2" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 text-sm">2. จำลองบอร์ด ESP32 &amp; Actuator</a>
+      <a href="#step4" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 text-sm">3. ผลลัพธ์ข้อมูลล่าสุด (Logs)</a>
+      <div class="pt-2 flex gap-2">
+        <button type="button" onclick="toggleMobileMenu(); showSqlModal();" class="w-1/2 py-2.5 rounded-xl border border-brand-green text-brand-green text-sm font-medium">
+          สคริปต์ SQL
+        </button>
+        <button type="button" onclick="toggleMobileMenu(); openAdminModal();" class="w-1/2 py-2.5 rounded-xl bg-brand-navy text-white text-sm font-medium">
+          Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 2. ส่วนแบนเนอร์ภาพเต็มความกว้าง (Hero Banner)                         -->
+  <!-- ===================================================================== -->
+  <section class="relative w-full h-[300px] sm:h-[360px] bg-slate-800 overflow-hidden flex items-center justify-center">
+    <img 
+      src="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1920&q=80"
+      alt="ภาพแบนเนอร์หลัก" 
+      class="absolute inset-0 w-full h-full object-cover object-center opacity-70"
+    />
+    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/40 to-transparent"></div>
+
+    <div class="relative z-10 text-center px-4 max-w-4xl mx-auto">
+      <p class="text-green-200 text-xs sm:text-sm font-medium tracking-[0.2em] uppercase mb-2">
+        Supabase BaaS &amp; Relational Database Lab
+      </p>
+      <h1 class="text-white text-2xl sm:text-4xl font-bold drop-shadow-sm">
+        IoT Smart Farm &amp; Virtual ESP32 Simulator
+      </h1>
+      <p class="text-slate-200 text-xs sm:text-sm mt-2 max-w-2xl mx-auto">
+        ฝึกออกแบบและทดสอบส่ง-รับข้อมูลจริงผ่าน REST API กับฐานข้อมูล 4 ตาราง
+      </p>
+      <div class="w-16 h-1 bg-brand-greenLight mx-auto mt-4 rounded-full"></div>
+    </div>
+  </section>
+
+
+  <!-- ===================================================================== -->
+  <!-- 2. เนื้อหาหลักแสดงข้อมูลจริงทั้ง 4 ตารางจาก Supabase                     -->
+  <!-- ===================================================================== -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1">
+
+    <!-- แถบหัวข้อและปุ่มรีเฟรช -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold text-slate-800">ฐานข้อมูล Smart Farm (4 ตารางหลัก)</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">แสดงข้อมูลจริงแบบเรียลไทม์จาก Supabase PostgreSQL Database</p>
+      </div>
+      <button type="button" onclick="loadAllTables()"
+        class="px-4 py-2.5 rounded-xl bg-brand-green hover:bg-brand-green/90 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+        <span>↻</span>
+        <span>รีเฟรชข้อมูลทั้ง 4 ตาราง</span>
+      </button>
+    </div>
+
+    <!-- ตารางที่ 1: greenhouses -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base text-brand-green">1. Greenhouses (ข้อมูลโรงเรือน)</h2>
+        <span id="countGh" class="px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green font-mono text-xs font-semibold">0 rows</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50/70 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Greenhouse ID</th>
+              <th class="py-3 px-4">Name</th>
+              <th class="py-3 px-4">Crop Type</th>
+              <th class="py-3 px-4">Area (sqm)</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Created At</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyGh" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ตารางที่ 2: devices -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base text-brand-green">2. Devices (อุปกรณ์และเซนเซอร์)</h2>
+        <span id="countDev" class="px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green font-mono text-xs font-semibold">0 rows</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50/70 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Device ID</th>
+              <th class="py-3 px-4">Greenhouse ID (FK)</th>
+              <th class="py-3 px-4">Device Name</th>
+              <th class="py-3 px-4">Device Type</th>
+              <th class="py-3 px-4">GPIO Pin</th>
+              <th class="py-3 px-4">Installed Date</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyDev" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ตารางที่ 3: sensor_logs -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base text-brand-green">3. Sensor Logs (ประวัติค่าเซนเซอร์ 50 รายการล่าสุด)</h2>
+        <span id="countSensor" class="px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green font-mono text-xs font-semibold">0 rows</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50/70 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Log Id</th>
+              <th class="py-3 px-4">Device ID (FK)</th>
+              <th class="py-3 px-4">Temperature</th>
+              <th class="py-3 px-4">Humidity</th>
+              <th class="py-3 px-4">LDR Value</th>
+              <th class="py-3 px-4">VR Value</th>
+              <th class="py-3 px-4">Recorded At</th>
+            </tr>
+          </thead>
+          <tbody id="tbodySensor" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ตารางที่ 4: actuator_logs -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base text-brand-green">4. Actuator Logs (ประวัติการสั่งงานอุปกรณ์ 50 รายการล่าสุด)</h2>
+        <span id="countActuator" class="px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green font-mono text-xs font-semibold">0 rows</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50/70 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Actuator Id</th>
+              <th class="py-3 px-4">Device ID (FK)</th>
+              <th class="py-3 px-4">State</th>
+              <th class="py-3 px-4">PWM Brightness</th>
+              <th class="py-3 px-4">Control Mode</th>
+              <th class="py-3 px-4">Changed At</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyActuator" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+  <script src="app_IoT.js"></script>
+</body>
+</html>
