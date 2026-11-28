@@ -3,56 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IoT Smart Farm & Virtual ESP32 Simulator (Supabase BaaS Lab)</title>
-  <!-- โหลดฟอนต์ภาษาไทย Prompt, Sarabun และ JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
-  <!-- โหลด Tailwind CSS -->
+  <title>ข้อมูล 4 ตาราง - IoT Smart Farm & Virtual ESP32</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- โหลด Supabase JS SDK v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Prompt', 'Sarabun', 'sans-serif'],
+            sans: ['Prompt', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
             brand: {
-              green: '#2d5c3f',      // สีเขียวเข้มแถบบนและข้อความเน้น
-              greenLight: '#5a9b68', // สีพื้นหลังปุ่มเมนูที่กำลังเลือก
-              navy: '#1e2336',       // สีกรมท่าเข้มปุ่ม Admin
+            green: '#2d5c3f',
+            greenLight: '#5a9b68',
+            navy: '#1e2336'
             }
           }
         }
       }
     }
   </script>
-  <style>
-
-    .pulse-dot {
-      animation: pulseRing 1.8s infinite;
-    }
-    @keyframes pulseRing {
-      0% { box-shadow: 0 0 0 0 rgba(90, 155, 104, 0.7); }
-      70% { box-shadow: 0 0 0 8px rgba(90, 155, 104, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(90, 155, 104, 0); }
-    }
-  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased selection:bg-green-200 selection:text-green-900">
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
   <!-- ===================================================================== -->
   <!-- 1. ส่วนหัวเว็บ (Top Bar + Main Navbar)                                 -->
   <!-- ===================================================================== -->
   <header class="sticky top-0 z-40 bg-white shadow-sm">
-    <!-- แถบด้านบนสุดสีเขียว -->
+<!-- แถบด้านบนสุดสีเขียว -->
     <div class="bg-brand-green text-white text-xs py-1.5 px-4 sm:px-6 lg:px-8">
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 font-medium">
         <div class="flex items-center gap-2">
+          <span id="connDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+          <span id="connStatus">กำลังเชื่อมต่อ Supabase...</span>
         </div>
         <div class="flex items-center gap-2">
           <svg class="w-3.5 h-4 text-green-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -86,7 +72,8 @@
         <!-- ฝั่งขวา: เมนูนำทาง (Desktop) + ปุ่ม SQL + ปุ่ม Admin -->
         <div class="hidden md:flex items-center gap-2 lg:gap-3">
           <nav class="flex items-center gap-1 text-sm font-medium text-slate-600">
-            <a href="#" class="px-4 py-2 rounded-xl bg-brand-greenLight text-white font-semibold transition">
+            <a href="index.html"
+               class="px-3.5 py-2 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition">
               หน้าแรก
             </a>
             <a href="#step1" class="px-3.5 py-2 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition">
@@ -99,7 +86,7 @@
               ตาราง Logs
             </a>
             <a href="tables.html"
-                class="px-3.5 py-2 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition">
+                class="px-3 py-2 rounded-xl bg-brand-greenLight text-white font-semibold transition">
                 SQL 4 ตาราง
             </a>
           </nav>
@@ -164,586 +151,119 @@
     </div>
   </section>
 
+
   <!-- ===================================================================== -->
-  <!-- พื้นที่เนื้อหาหลัก (Main Workspace)                                    -->
+  <!-- 2. เนื้อหาหลักแสดงข้อมูลจริงทั้ง 4 ตารางจาก Supabase                     -->
   <!-- ===================================================================== -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1">
 
-    <!-- =================================================================== -->
-    <!-- Step 1: Master Data UI (เริ่มจากหน้าจอว่างเปล่า ไม่มีข้อมูลเดิม)       -->
-    <!-- =================================================================== -->
-    <section id="step1" class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm scroll-mt-24">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
-        <div>
-          <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-green mb-1">
-            <span class="w-2 h-2 rounded-full bg-brand-greenLight"></span>
-            <span>Step 1 • Master Data Management</span>
-          </div>
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-800">
-            จัดการข้อมูลโรงเรือนและอุปกรณ์
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            สร้างรายการโรงเรือน (<span class="font-mono text-brand-green font-medium">Greenhouses</span>) และผูกอุปกรณ์ (<span class="font-mono text-brand-green font-medium">Devices</span>) แบบความสัมพันธ์ 1 : N
-          </p>
-        </div>
-
-        <!-- ปุ่มเปิดหน้าต่างเพิ่มข้อมูล -->
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button type="button" onclick="openMasterModal('greenhouse')"
-            class="px-4 py-2.5 rounded-xl bg-brand-green hover:bg-brand-green/90 text-white text-sm font-medium shadow-sm transition inline-flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            <span>เพิ่มโรงเรือนใหม่</span>
-          </button>
-          <button type="button" onclick="openMasterModal('device')"
-            class="px-4 py-2.5 rounded-xl bg-brand-navy hover:bg-slate-800 text-white text-sm font-medium shadow-sm transition inline-flex items-center gap-2">
-            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
-            <span>ติดตั้งอุปกรณ์เพิ่ม</span>
-          </button>
-        </div>
+    <!-- แถบหัวข้อและปุ่มรีเฟรช -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold text-slate-800">ฐานข้อมูล Smart Farm (4 ตารางหลัก)</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">แสดงข้อมูลจริงแบบเรียลไทม์จาก Supabase PostgreSQL Database</p>
       </div>
+      <button type="button" onclick="loadAllTables()"
+        class="px-4 py-2.5 rounded-xl bg-brand-green hover:bg-brand-green/90 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+        <span>↻</span>
+        <span>รีเฟรชข้อมูลทั้ง 4 ตาราง</span>
+      </button>
+    </div>
 
-      <!-- แถบสรุปจำนวนรายการ (เริ่มต้นที่ 0) -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-6">
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
-          <div class="text-xs text-slate-500">โรงเรือนทั้งหมด</div>
-          <div id="statTotalGh" class="text-xl font-bold text-slate-800 mt-0.5">0 แห่ง</div>
-        </div>
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
-          <div class="text-xs text-slate-500">อุปกรณ์รวม</div>
-          <div id="statTotalDev" class="text-xl font-bold text-slate-800 mt-0.5">0 ตัว</div>
-        </div>
-        <div class="p-3.5 rounded-xl bg-sky-50/60 border border-sky-200/70">
-          <div class="text-xs text-sky-700">เซนเซอร์ (Sensor)</div>
-          <div id="statSensors" class="text-xl font-bold text-sky-900 mt-0.5">0 ตัว</div>
-        </div>
-        <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/70">
-          <div class="text-xs text-amber-700">ตัวควบคุม (Actuator)</div>
-          <div id="statActuators" class="text-xl font-bold text-amber-900 mt-0.5">0 ตัว</div>
-        </div>
+    <!-- ตารางที่ 1: greenhouses -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base text-brand-green">1. Greenhouses (ข้อมูลโรงเรือน)</h2>
+        <span id="countGh" class="px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green font-mono text-xs font-semibold">0 rows</span>
       </div>
-
-    <!-- พื้นที่แสดงการ์ดโรงเรือน (หรือหน้าจอ Empty State เมื่อยังไม่มีข้อมูล) -->
-    <div id="greenhouseCardsGrid"></div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- STEP 2: จำลองบอร์ด ESP32 ส่งค่าเซนเซอร์ (sensor_logs)              -->
-    <!-- =================================================================== -->
-    <section id="step2" class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm scroll-mt-24">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-        <div class="flex items-start gap-3.5">
-          <div>
-            <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-brand-green">
-              <span class="w-2 h-2 rounded-full bg-brand-greenLight"></span>
-              <span>Step 2 • ESP32 Telemetry (HTTP POST)</span>
-            </div>
-            <h2 class="text-xl sm:text-2xl font-bold text-brand-navy mt-0.5">
-              จำลองบอร์ด ESP32 ส่งค่าเซนเซอร์ (Sensor Logs)
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              เลือกโรงเรือนและเซนเซอร์จาก Master Data แล้วปรับค่าหรือสุ่มข้อมูลเพื่อทดสอบส่งค่า Telemetry
-            </p>
-          </div>
-        </div>
-
-        <label class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl border border-slate-200 bg-slate-50/80 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer select-none hover:border-brand-green/40 hover:bg-brand-green/5 transition self-start sm:self-auto">
-          <input id="autoSendToggle" type="checkbox" onchange="toggleAutoSendSensor(this.checked)"
-            class="w-4 h-4 rounded border-slate-300 text-brand-green focus:ring-brand-green" />
-          <span>Auto-Send ทุก 5 วิ</span>
-          <span id="autoSendCountdown" class="hidden font-mono text-xs bg-brand-green text-white px-1.5 py-0.5 rounded">5s</span>
-        </label>
-      </div>
-
-      <!-- เลือกโรงเรือน และ เซนเซอร์ -->
-      <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-200/70">
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">1) เลือกโรงเรือน (Greenhouse)</label>
-          <select id="simGhSelect" onchange="syncSensorDeviceDropdown()"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:ring-2 focus:ring-brand-green focus:border-brand-green outline-none transition">
-            <option value="">— ยังไม่มีข้อมูลโรงเรือน —</option>
-          </select>
-        </div>
-
-        <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-200/70">
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">2) เลือกตัวเซนเซอร์ (Device ID)</label>
-          <select id="simSensorSelect"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:ring-2 focus:ring-brand-green focus:border-brand-green outline-none transition">
-            <option value="">— ยังไม่มีเซนเซอร์ —</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- สไลเดอร์ค่าเซนเซอร์ -->
-      <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- อุณหภูมิ -->
-        <div class="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span class="text-xs sm:text-sm font-semibold text-slate-700">
-              อุณหภูมิ (Temperature)
-            </span>
-            <span id="valTempBadge" class="px-2.5 py-1 rounded-lg bg-brand-green/10 text-brand-green font-mono text-xs font-bold">
-              0 °C
-            </span>
-          </div>
-          <input id="sliderTemp" type="range" min="0" max="50" step="0.5" value="0"
-            oninput="updateTelemetryLabels()"
-            class="w-full accent-brand-green cursor-pointer" />
-          <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1.5">
-            <span>0.0 °C</span>
-            <span>25.0 °C</span>
-            <span>50.0 °C</span>
-          </div>
-        </div>
-
-        <!-- ความชื้น -->
-        <div class="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span class="text-xs sm:text-sm font-semibold text-slate-700">
-              ความชื้น (Humidity)
-            </span>
-            <span id="valHumidityBadge" class="px-2.5 py-1 rounded-lg bg-brand-green/10 text-brand-green font-mono text-xs font-bold">
-              0.0 %
-            </span>
-          </div>
-          <input id="sliderHumidity" type="range" min="0" max="100" step="0.5" value="0.0"
-            oninput="updateTelemetryLabels()"
-            class="w-full accent-brand-green cursor-pointer" />
-          <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1.5">
-            <span>0.0 %</span>
-            <span>50.0 %</span>
-            <span>100.0 %</span>
-          </div>
-        </div>
-
-        <!-- LDR -->
-        <div class="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span class="text-xs sm:text-sm font-semibold text-slate-700">
-              ความเข้มแสง (LDR Value)
-            </span>
-            <span id="valLdrBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-brand-navy font-mono text-xs font-bold">
-              0
-            </span>
-          </div>
-          <input id="sliderLdr" type="range" min="0" max="4095" step="1" value="0"
-            oninput="updateTelemetryLabels()"
-            class="w-full accent-brand-green cursor-pointer" />
-          <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1.5">
-            <span>0 (มืด)</span>
-            <span>2048</span>
-            <span>4095 (สว่างจัด)</span>
-          </div>
-        </div>
-
-        <!-- VR -->
-        <div class="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span class="text-xs sm:text-sm font-semibold text-slate-700">
-              โพเทนชิโอมิเตอร์ (VR Value)
-            </span>
-            <span id="valVrBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-brand-navy font-mono text-xs font-bold">
-              0
-            </span>
-          </div>
-          <input id="sliderVr" type="range" min="0" max="4095" step="1" value="0"
-            oninput="updateTelemetryLabels()"
-            class="w-full accent-brand-green cursor-pointer" />
-          <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1.5">
-            <span>0 (Min)</span>
-            <span>2048</span>
-            <span>4095 (Max ADC)</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- ปุ่ม Action Step 2 -->
-      <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
-        <button type="button" onclick="randomizeSensorValues()"
-          class="px-5 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition inline-flex items-center justify-center gap-2 shrink-0">
-          <span>สุ่มค่าเซนเซอร์</span>
-        </button>
-        <button type="button" onclick="handleSendSensorLog()"
-          class="flex-1 py-3 px-5 rounded-xl bg-brand-green hover:bg-brand-green/90 text-white text-xs sm:text-sm font-semibold shadow-sm transition inline-flex items-center justify-center gap-2">
-          <span>ส่งค่าเซนเซอร์เข้าฐานข้อมูล (POST / INSERT)</span>
-        </button>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50/70 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Greenhouse ID</th>
+              <th class="py-3 px-4">Name</th>
+              <th class="py-3 px-4">Crop Type</th>
+              <th class="py-3 px-4">Area (sqm)</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Created At</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyGh" class="divide-y divide-slate-100"></tbody>
+        </table>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- STEP 3: แผงสั่งงานอุปกรณ์ควบคุม (actuator_logs)                    -->
-    <!-- =================================================================== -->
-    <section class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
-      <div class="flex items-start gap-3.5 pb-5 border-b border-slate-100">
-        <div>
-          <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-brand-navy">
-            <span class="w-2 h-2 rounded-full bg-brand-greenLight"></span>
-            <span>Step 3 • Actuator Control (HTTP POST)</span>
-          </div>
-          <h2 class="text-xl sm:text-2xl font-bold text-brand-navy mt-0.5">
-            แผงสั่งงานอุปกรณ์ควบคุม (Actuator Logs)
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-            เลือกอุปกรณ์ประเภท Actuator กำหนดสถานะ เปิด/ปิด ระดับ PWM และโหมดการทำงาน
-          </p>
-        </div>
+    <!-- ตารางที่ 2: devices -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base text-brand-green">2. Devices (อุปกรณ์และเซนเซอร์)</h2>
+        <span id="countDev" class="px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green font-mono text-xs font-semibold">0 rows</span>
       </div>
-
-      <!-- เลือกอุปกรณ์ควบคุม -->
-      <div class="mt-6 p-4 rounded-xl bg-slate-50/70 border border-slate-200/70">
-        <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-          เลือกอุปกรณ์ควบคุม (Device ID ประเภท Actuator ในโรงเรือนที่เลือก)
-        </label>
-        <select id="simActuatorSelect"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:ring-2 focus:ring-brand-navy focus:border-brand-navy outline-none transition">
-          <option value="">— ยังไม่มีอุปกรณ์ควบคุม (Actuator) —</option>
-        </select>
-      </div>
-
-      <!-- สถานะ และ โหมดการทำงาน -->
-      <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="rounded-xl border border-slate-200/80 bg-white p-4">
-          <label class="block text-xs font-semibold text-slate-700 mb-2.5">
-            สถานะการทำงาน (State)
-          </label>
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" id="btnStateOff" onclick="setActuatorState(0)"
-              class="py-2.5 px-4 rounded-xl bg-brand-green hover:bg-brand-green/90 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-              0 · ปิด (OFF)
-            </button>
-            <button type="button" id="btnStateOn" onclick="setActuatorState(1)"
-              class="py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
-              1 · เปิด (ON)
-            </button>
-          </div>
-        </div>
-
-        <div class="rounded-xl border border-slate-200/80 bg-white p-4">
-          <label class="block text-xs font-semibold text-slate-700 mb-2.5">
-            โหมดการสั่งงาน (Control Mode)
-          </label>
-          <div class="grid grid-cols-2 gap-2.5">
-            <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 hover:border-brand-green/50 cursor-pointer text-xs sm:text-sm font-semibold text-slate-700 transition">
-              <input type="radio" name="controlMode" value="MANUAL" checked class="text-brand-green focus:ring-brand-green" />
-              <span>MANUAL</span>
-            </label>
-            <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 hover:border-brand-green/50 cursor-pointer text-xs sm:text-sm font-semibold text-slate-700 transition">
-              <input type="radio" name="controlMode" value="AUTO" class="text-brand-green focus:ring-brand-green" />
-              <span>AUTO</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- ระดับความสว่าง PWM -->
-      <div class="mt-4 rounded-xl border border-slate-200/80 bg-white p-4">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
-          <span class="text-xs sm:text-sm font-semibold text-slate-700">
-            ระดับความสว่าง PWM (PWM Brightness 0–255)
-          </span>
-          <span id="valPwmBadge" class="px-2.5 py-1 rounded-lg bg-brand-green/10 text-brand-green font-mono text-xs font-bold">
-            0 / 255
-          </span>
-        </div>
-        <input id="sliderPwm" type="range" min="0" max="255" step="1" value="0"
-          oninput="updatePwmPreview()"
-          class="w-full accent-brand-green cursor-pointer" />
-        <div class="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-slate-100">
-          <div class="flex items-center gap-2.5">
-            <span id="pwmBulbIndicator" class="w-4 h-4 rounded-full bg-slate-300 border border-slate-400/40 transition"></span>
-            <span id="pwmBulbText" class="text-xs text-slate-600 font-medium">ความสว่างหลอดไฟจำลอง: 0%</span>
-          </div>
-          <span class="text-[11px] font-mono text-slate-400">8-Bit Duty Cycle</span>
-        </div>
-      </div>
-
-      <div class="mt-6 pt-5 border-t border-slate-100">
-        <button type="button" onclick="handleSendActuatorLog()"
-          class="w-full py-3 px-5 rounded-xl bg-brand-green hover:bg-brand-green/90 text-white text-xs sm:text-sm font-semibold shadow-sm transition inline-flex items-center justify-center gap-2">
-          <span>บันทึกคำสั่งควบคุม (POST / INSERT)</span>
-        </button>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50/70 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Device ID</th>
+              <th class="py-3 px-4">Greenhouse ID (FK)</th>
+              <th class="py-3 px-4">Device Name</th>
+              <th class="py-3 px-4">Device Type</th>
+              <th class="py-3 px-4">GPIO Pin</th>
+              <th class="py-3 px-4">Installed Date</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyDev" class="divide-y divide-slate-100"></tbody>
+        </table>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- STEP 4: ผลลัพธ์ข้อมูลในฐานข้อมูลล่าสุด & Network Inspector          -->
-    <!-- =================================================================== -->
-    <section id="step4" class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6 scroll-mt-24">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-        <div>
-          <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-green mb-1">
-            <span class="w-2 h-2 rounded-full bg-brand-greenLight"></span>
-            <span>Step 4 • Database Query &amp; Monitoring (HTTP GET)</span>
-          </div>
-          <h2 class="text-xl sm:text-2xl font-bold text-brand-navy">
-            ผลลัพธ์ข้อมูลในฐานข้อมูลล่าสุด (.SELECT())
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-            แสดงรายการบันทึกค่าเซนเซอร์และคำสั่งควบคุมอุปกรณ์ล่าสุด 10 รายการ
-          </p>
-        </div>
-
-        <button type="button" onclick="refreshAllData()"
-          class="px-4 py-2.5 rounded-xl border border-brand-green/30 bg-brand-green/10 hover:bg-brand-green/15 text-brand-green text-xs sm:text-sm font-semibold transition inline-flex items-center gap-2 self-start sm:self-auto shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          <span>รีเฟรชข้อมูลล่าสุด (GET)</span>
-        </button>
+    <!-- ตารางที่ 3: sensor_logs -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base text-brand-green">3. Sensor Logs (ประวัติค่าเซนเซอร์ 50 รายการล่าสุด)</h2>
+        <span id="countSensor" class="px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green font-mono text-xs font-semibold">0 rows</span>
       </div>
-
-      <!-- 2 ตารางคู่กัน: sensor_logs และ actuator_logs -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- ตาราง sensor_logs -->
-        <div class="rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
-          <div class="px-4 py-3.5 bg-slate-50/80 border-b border-slate-200/70 flex items-center justify-between gap-2">
-            <span class="text-xs sm:text-sm font-bold text-slate-800">
-              ตาราง (Sensor Logs) (10 รายการล่าสุด)
-            </span>
-            <span id="sensorLogsCountBadge" class="px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green font-mono text-xs font-semibold">
-              0 rows
-            </span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-white">
-                  <th class="py-2.5 px-3">ID</th>
-                  <th class="py-2.5 px-3">อุปกรณ์ (FK)</th>
-                  <th class="py-2.5 px-3">Temp</th>
-                  <th class="py-2.5 px-3">Humid</th>
-                  <th class="py-2.5 px-3">LDR / VR</th>
-                  <th class="py-2.5 px-3">เวลาบันทึก</th>
-                </tr>
-              </thead>
-              <tbody id="sensorLogsTbody" class="divide-y divide-slate-100 text-slate-700">
-                <tr>
-                  <td colspan="6" class="py-8 px-4 text-center text-xs text-slate-400">
-                    ยังไม่มีข้อมูล Sensor Logs ในระบบ
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- ตาราง actuator_logs -->
-        <div class="rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
-          <div class="px-4 py-3.5 bg-slate-50/80 border-b border-slate-200/70 flex items-center justify-between gap-2">
-            <span class="text-xs sm:text-sm font-bold text-slate-800">
-              ตาราง (Actuator Logs) (10 รายการล่าสุด)
-            </span>
-            <span id="actuatorLogsCountBadge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-brand-navy font-mono text-xs font-semibold">
-              0 rows
-            </span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-white">
-                  <th class="py-2.5 px-3">ID</th>
-                  <th class="py-2.5 px-3">อุปกรณ์ (FK)</th>
-                  <th class="py-2.5 px-3">สถานะ</th>
-                  <th class="py-2.5 px-3">PWM</th>
-                  <th class="py-2.5 px-3">โหมด</th>
-                  <th class="py-2.5 px-3">เวลาสั่งงาน</th>
-                </tr>
-              </thead>
-              <tbody id="actuatorLogsTbody" class="divide-y divide-slate-100 text-slate-700">
-                <tr>
-                  <td colspan="6" class="py-8 px-4 text-center text-xs text-slate-400">
-                    ยังไม่มีข้อมูล Actuator Logs ในระบบ
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50/70 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Log Id</th>
+              <th class="py-3 px-4">Device ID (FK)</th>
+              <th class="py-3 px-4">Temperature</th>
+              <th class="py-3 px-4">Humidity</th>
+              <th class="py-3 px-4">LDR Value</th>
+              <th class="py-3 px-4">VR Value</th>
+              <th class="py-3 px-4">Recorded At</th>
+            </tr>
+          </thead>
+          <tbody id="tbodySensor" class="divide-y divide-slate-100"></tbody>
+        </table>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- REST API & Network Traffic Inspector (กรอบสีเข้มโทน brand-navy)    -->
-    <!-- =================================================================== -->
-    <section class="bg-brand-navy rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-sm text-white space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center gap-1.5">
-            <span class="w-3 h-3 rounded-full bg-rose-500"></span>
-            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
-            <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
-          </span>
-          <h3 class="text-sm sm:text-base font-bold tracking-wide text-white">
-            REST API &amp; Network Traffic Inspector (จำลองการสื่อสารกับ Supabase)
-          </h3>
-        </div>
-
-        <button type="button" onclick="clearNetworkInspector()"
-          class="px-3.5 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-medium text-slate-200 transition">
-          ล้างประวัติ Log
-        </button>
+    <!-- ตารางที่ 4: actuator_logs -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base text-brand-green">4. Actuator Logs (ประวัติการสั่งงานอุปกรณ์ 50 รายการล่าสุด)</h2>
+        <span id="countActuator" class="px-2.5 py-0.5 rounded-full bg-brand-green/10 text-brand-green font-mono text-xs font-semibold">0 rows</span>
       </div>
-
-      <p class="text-xs text-slate-400">
-        กล่องนี้แสดงให้เห็นว่าเมื่อกดปุ่มบนหน้าเว็บ โค้ด JavaScript จะแปลงคำสั่งเป็น HTTP Request (<code class="text-sky-300">POST</code> / <code class="text-emerald-300">GET</code>) และส่งก้อน JSON ไปยัง REST API อย่างไร
-      </p>
-
-      <div id="networkLogConsole"
-        class="rounded-xl bg-slate-950/80 border border-white/10 p-4 font-mono text-xs text-slate-300 space-y-2.5 max-h-64 overflow-y-auto">
-        <div class="text-slate-500">// รอรับคำสั่งส่ง-รับข้อมูลจากปุ่มด้านบน...</div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50/70 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Actuator Id</th>
+              <th class="py-3 px-4">Device ID (FK)</th>
+              <th class="py-3 px-4">State</th>
+              <th class="py-3 px-4">PWM Brightness</th>
+              <th class="py-3 px-4">Control Mode</th>
+              <th class="py-3 px-4">Changed At</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyActuator" class="divide-y divide-slate-100"></tbody>
+        </table>
       </div>
     </section>
+
   </main>
-
-  <!-- ===================================================================== -->
-  <!-- Modal เพิ่มโรงเรือนใหม่ (greenhouses)                                   -->
-  <!-- ===================================================================== -->
-  <div id="modalAddGreenhouse" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-        <div class="flex items-center gap-2">
-          <span class="w-7 h-7 rounded-lg bg-brand-green text-white text-xs font-bold inline-flex items-center justify-center">+</span>
-          <h3 class="text-base font-bold text-slate-800">เพิ่มโรงเรือนใหม่ (<code class="font-mono text-xs text-brand-green">Greenhouses</code>)</h3>
-        </div>
-        <button type="button" onclick="closeMasterModal('greenhouse')" class="text-slate-400 hover:text-slate-600 text-xl font-bold leading-none">&times;</button>
-      </div>
-
-      <form id="formGreenhouse" onsubmit="handleAddGreenhouse(event)" class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อโรงเรือน (Greenhouse Name)</label>
-          <input id="ghName" type="text" required placeholder="เช่น โรงเรือนเมล่อน A"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-green focus:border-brand-green outline-none" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">ชนิดพืช (Crop Type)</label>
-            <input id="ghCrop" type="text" required placeholder="เช่น เมล่อนญี่ปุ่น"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-green focus:border-brand-green outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">พื้นที่ ตร.ม. (Area in sqm)</label>
-            <input id="ghArea" type="number" step="0.01" required placeholder="120.50"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-green focus:border-brand-green outline-none" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">สถานะ (Status)</label>
-          <select id="ghStatus" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-green focus:border-brand-green outline-none">
-            <option value="กำลังใช้งาน">กำลังใช้งาน</option>
-            <option value="ปิดปรับปรุง">ปิดปรับปรุง</option>
-          </select>
-        </div>
-        <div class="pt-2 flex gap-2">
-          <button type="button" onclick="closeMasterModal('greenhouse')"
-            class="w-1/3 py-2.5 rounded-xl border border-slate-300 text-slate-600 text-xs sm:text-sm font-medium hover:bg-slate-50 transition">
-            ยกเลิก
-          </button>
-          <button type="submit" class="w-2/3 py-2.5 rounded-xl bg-brand-green hover:bg-brand-green/90 text-white text-sm font-medium shadow-sm transition">
-            บันทึกโรงเรือน
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- Modal แจ้งเตือนเมื่อกดติดตั้งอุปกรณ์ตอนยังไม่มีโรงเรือน               -->
-  <!-- ===================================================================== -->
-  <div id="modalRequireGreenhouse" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
-      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 mx-auto flex items-center justify-center mb-3">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-        </svg>
-      </div>
-      <h3 class="text-base font-bold text-slate-800">ยังไม่มีข้อมูลโรงเรือน</h3>
-      <p class="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
-        กรุณาเพิ่มข้อมูลโรงเรือนอย่างน้อย 1 แห่ง<br>
-        ก่อนติดตั้งอุปกรณ์ เพื่อให้สามารถผูกกับโรงเรือนได้ครับ
-      </p>
-      <div class="mt-5 flex gap-2">
-        <button type="button" onclick="closeRequireGreenhouseModal()"
-          class="w-1/2 py-2.5 rounded-xl border border-slate-300 text-slate-600 text-xs sm:text-sm font-medium hover:bg-slate-50 transition">
-          ปิด
-        </button>
-        <button type="button" onclick="goToAddGreenhouseFromAlert()"
-          class="w-1/2 py-2.5 rounded-xl bg-brand-green hover:bg-brand-green/90 text-white text-xs sm:text-sm font-medium shadow-sm transition">
-          + เพิ่มโรงเรือน
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- Modal ติดตั้งอุปกรณ์ใหม่ (devices)                                      -->
-  <!-- ===================================================================== -->
-  <div id="modalAddDevice" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-        <div class="flex items-center gap-2">
-          <span class="w-7 h-7 rounded-lg bg-brand-navy text-white text-xs font-bold inline-flex items-center justify-center">+</span>
-          <h3 class="text-base font-bold text-slate-800">ติดตั้งอุปกรณ์ใหม่ (<code class="font-mono text-xs text-brand-navy">devices</code>)</h3>
-        </div>
-        <button type="button" onclick="closeMasterModal('device')" class="text-slate-400 hover:text-slate-600 text-xl font-bold leading-none">&times;</button>
-      </div>
-
-      <form id="formDevice" onsubmit="handleAddDevice(event)" class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">โรงเรือนที่ติดตั้ง (Greenhouse ID → FK)</label>
-          <select id="devGreenhouseId" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-navy focus:border-brand-navy outline-none"></select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">ชื่ออุปกรณ์ (Device Name)</label>
-          <input id="devName" type="text" required placeholder="เช่น DHT22_01, Water_Pump"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-navy focus:border-brand-navy outline-none" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">ประเภท (Device Type)</label>
-            <select id="devType" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-navy focus:border-brand-navy outline-none">
-              <option value="sensor">sensor (เซนเซอร์)</option>
-              <option value="actuator">actuator (ตัวควบคุม)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">ขา GPIO (GPIO Pin)</label>
-            <input id="devPin" type="text" required placeholder="เช่น GPIO4, GPIO25"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-brand-navy focus:border-brand-navy outline-none" />
-          </div>
-        </div>
-        <div class="pt-2 flex gap-2">
-          <button type="button" onclick="closeMasterModal('device')" class="w-1/3 py-2.5 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50">
-            ยกเลิก
-          </button>
-          <button type="submit" class="w-2/3 py-2.5 rounded-xl bg-brand-navy hover:bg-slate-800 text-white text-sm font-medium shadow-sm transition">
-            บันทึกอุปกรณ์
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- Modal เข้าสู่ระบบผู้ดูแล (Admin)                                        -->
-  <!-- ===================================================================== -->
-  <div id="adminModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-slate-800">เข้าสู่ระบบผู้ดูแล (Admin)</h3>
-        <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
-      </div>
-      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อผู้ใช้ (Username)</label>
-          <input id="adminUser" type="text" required placeholder="admin" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-green outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">รหัสผ่าน (Password)</label>
-          <input id="adminPass" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-green outline-none" />
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-navy hover:bg-slate-800 text-white text-sm font-medium transition">
-          เข้าสู่ระบบ
-        </button>
-      </form>
-    </div>
-  </div>
   <script src="app_IoT.js"></script>
 </body>
 </html>
